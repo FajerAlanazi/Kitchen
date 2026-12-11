@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>مخطط المطبخ بقسمين</title>
-<meta name="claude:search" content="مخطط تفاعلي لمطبخ من قسمين متصلين بممر، بمنظور علوي ثنائي الأبعاد وعرض ثلاثي الأبعاد. تقدر تضغط على كل جهاز أو دولاب لتعرف اسمه ووظيفته وسبب مكانه، وتسحبه لمكان ثاني وتشوف المسافات والتعارضات، وتغير مقاس أي قطعة بسحب أطرافها، وتحفظ المخطط كملف وتفتحه من أي جهاز، وتضغط على أي عنصر لتطلع لها خيارات تعديل سريعة (المقاس والمكان والنسخ والحذف)، وتضيف أو تحذف الأبواب والشبابيك (والجدار يتكمل تلقائيًا)، وتضيف عناصر جديدة، مع تراجع خطوة بخطوة. العرض ثلاثي الأبعاد واقعي بخامات وألوان قابلة للتغيير. فيه بديلين للتوزيع وقائمة كاملة بالعناصر، ومثلث العمل، وحلول الزوايا. يشبه لوحة مخطط معماري.">
+<meta name="claude:search" content="مخطط تفاعلي لمطبخ من قسمين متصلين بممر، بمنظور علوي ثنائي الأبعاد وعرض ثلاثي الأبعاد. تقدر تضغط على كل جهاز أو دولاب لتعرف اسمه ووظيفته وسبب مكانه، وتسحبه لمكان ثاني وتشوف المسافات والتعارضات، وتحفظ المخطط كصورة أو PDF مع جدول المقاسات، وتغير مقاس أي قطعة بسحب أطرافها، وتحفظ المخطط كملف وتفتحه من أي جهاز، وتضغط على أي عنصر لتطلع لها خيارات تعديل سريعة (المقاس والمكان والنسخ والحذف)، وتضيف أو تحذف الأبواب والشبابيك (والجدار يتكمل تلقائيًا)، وتضيف عناصر جديدة، مع تراجع خطوة بخطوة. العرض ثلاثي الأبعاد واقعي بخامات وألوان قابلة للتغيير. فيه بديلين للتوزيع وقائمة كاملة بالعناصر، ومثلث العمل، وحلول الزوايا. يشبه لوحة مخطط معماري.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -113,6 +113,8 @@ button,input,select{font:inherit;color:inherit}
     <button class="btn" id="fSave">حفظ كملف</button>
     <button class="btn" id="fOpen">فتح ملف</button>
     <input type="file" id="fIn" accept=".json,application/json" hidden>
+    <button class="btn" id="xPng">حفظ صورة</button>
+    <button class="btn" id="xPdf">حفظ PDF</button>
     <button class="btn" id="uBtn" disabled title="Ctrl+Z">تراجع</button>
     <button class="btn" id="rBtn" disabled title="Ctrl+Y">إعادة</button>
     <label class="chk"><input type="checkbox" id="tDim" checked> الأبعاد</label>
@@ -594,6 +596,38 @@ $('fSave').onclick=()=>{save();const plans={A:lay==='A'?items:ls.get('kp3-A'),B:
 const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));const a=document.createElement('a');const d=new Date(),pad=n=>String(n).padStart(2,'0');a.href=url;a.download=`kitchen-plan-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);syncTxt('انحفظ الملف. احفظيه في «الملفات» أو iCloud Drive، أو أرسليه لأي أحد يفتحه من زر «فتح ملف».','var(--ok)')};
 $('fOpen').onclick=()=>$('fIn').click();
 $('fIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const o=JSON.parse(rd.result);if(o.app!=='kitchen-plan'||!o.plans)throw 0;push();for(const k of ['A','B'])if(Array.isArray(o.plans[k]))ls.set('kp3-'+k,o.plans[k]);if(o.D)D=Object.assign({},DD,o.D);if(o.D3)D3=Object.assign({},D3,o.D3);ls.set('kp1-dims',D);ls.set('kp1-3d',D3);syncIn();const L1=o.lay==='B'?'B':'A';lay=L1;$('lA').setAttribute('aria-pressed',L1==='A');$('lB').setAttribute('aria-pressed',L1==='B');load();sel=null;all();syncTxt('انفتح الملف ورجع المخطط مثل ما انحفظ.','var(--ok)')}catch(x){syncTxt('هذا الملف مو ملف مخطط مطبخ. اختاري ملف انحفظ من زر «حفظ كملف».','var(--warn)')}e.target.value=''};rd.readAsText(f)};
+const LIGHT={'--paper':'#ffffff','--ink':'#18222e','--mute':'#566270','--line':'#d5dbe2','--grid':'#eef2f6','--wall':'#18222e','--acc':'#1f5fae','--warn':'#b4232f','--ok':'#1f7a4d','--bg':'#eef1f4'};
+let DL=null;(async()=>{try{DL=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}})();
+async function saveBlob(blob,name){if(DL){try{await DL.save({filename:name,data:blob});return true}catch(e){if(!e||e.code!=='declined')syncTxt('ما قدرت أحفظ الملف هنا. جربي من المتصفح على الكمبيوتر.','var(--warn)');return false}}
+const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);return true}
+function planSVG(){const sv=view,ss=sel,cl=$('tClr').checked,tr=$('tTri').checked,dm=$('tDim').checked,hid=svg.style.display==='none';if(hid)svg.style.display='block';view='all';sel=null;$('tClr').checked=false;$('tTri').checked=false;$('tDim').checked=true;draw();
+const vb=svg.getAttribute('viewBox').split(' ').map(Number),inner=svg.innerHTML;view=sv;sel=ss;$('tClr').checked=cl;$('tTri').checked=tr;$('tDim').checked=dm;if(hid)svg.style.display='none';draw();
+const W=1500,H=Math.round(W*vb[3]/vb[2]);const str=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" width="${W}" height="${H}"><style>text{font-family:"Geeza Pro","IBM Plex Sans Arabic",Tahoma,Arial,sans-serif}</style><rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#ffffff"/>${inner.replace(/var\((--[a-z0-9]+)\)/g,(m,k)=>LIGHT[k]||'#000')}</svg>`;
+return{url:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str),w:W,h:H}}
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+const FNT=(s,w)=>`${w||400} ${s}px "Geeza Pro","IBM Plex Sans Arabic",Tahoma,Arial,sans-serif`;
+async function compose(){const W=1600,pad=56,sv=planSVG(),img=await loadImg(sv.url),pw=W-2*pad,ph=Math.round(pw*sv.h/sv.w);
+const top=document.createElement('canvas');top.width=W;top.height=pad+160+ph+90;let x=top.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,top.height);x.direction='rtl';x.textAlign='right';x.textBaseline='alphabetic';
+x.fillStyle='#18222e';x.font=FNT(46,700);x.fillText('مخطط المطبخ بقسمين',W-pad,pad+46);x.font=FNT(23);x.fillStyle='#566270';
+x.fillText((lay==='A'?'البديل أ: حسب الرسمة':'البديل ب: الطبخ في القسم الثاني')+'   ·   '+new Date().toLocaleDateString('ar-SA'),W-pad,pad+88);
+x.fillText(`${D.n1}: ${D.S1W} × ${D.S1L} سم     ${D.n2}: ${D.S2W} × ${D.S2L} سم     الممر: ${D.pass} سم     السقف: ${D.ceil} سم`,W-pad,pad+124);
+x.drawImage(img,pad,pad+150,pw,ph);let lx=W-pad,ly=pad+150+ph+50;x.font=FNT(21);for(const z of Object.values(Z)){x.fillStyle=z[1];x.fillRect(lx-22,ly-18,22,22);x.fillStyle='#18222e';x.fillText(z[0],lx-32,ly);lx-=32+x.measureText(z[0]).width+40}
+const rows=[];for(const n of [1,2]){const L2=items.filter(i=>i.sec===n).sort((a,b)=>a.x-b.x||a.y-b.y);if(!L2.length)continue;rows.push({t:n===1?D.n1:D.n2});for(const i of L2)rows.push({i})}
+const rowH=46,headH=pad+70,tbl=document.createElement('canvas');tbl.width=W;tbl.height=headH+rows.length*rowH+pad;x=tbl.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,tbl.height);x.direction='rtl';x.textAlign='right';
+const cols=[W-pad,W-pad-640,W-pad-860,W-pad-1180];x.font=FNT(30,700);x.fillStyle='#18222e';x.fillText('العناصر والمقاسات (سم)',W-pad,pad+24);x.font=FNT(20,700);x.fillStyle='#566270';['العنصر','المنطقة','المقاس (طول × عمق × ارتفاع)','المكان (من اليسار، من فوق)'].forEach((h,k)=>x.fillText(h,cols[k],headH-8));
+rows.forEach((r,k)=>{const y=headH+k*rowH;if(r.t){x.fillStyle='#e8eef6';x.fillRect(pad,y,W-2*pad,rowH);x.fillStyle='#18222e';x.font=FNT(22,700);x.fillText(r.t,W-pad-10,y+31);return}
+const i=r.i,ht=(i.type==='tall'||i.type==='ctall')?D.ceil-5:H3[i.type],sd=isWall(i)?i.h>i.w:(i.face==='r'||i.face==='l'),al=sd?i.h:i.w,dp=sd?i.w:i.h;x.strokeStyle='#d5dbe2';x.beginPath();x.moveTo(pad,y+rowH);x.lineTo(W-pad,y+rowH);x.stroke();
+x.fillStyle=Z[i.zone][1];x.fillRect(W-pad-12,y+15,10,16);x.fillStyle='#18222e';x.font=FNT(20);let nm=i.name;while(x.measureText(nm).width>600&&nm.length>4)nm=nm.slice(0,-2);if(nm!==i.name)nm+='…';x.fillText(nm,cols[0]-22,y+30);
+x.fillStyle='#566270';x.fillText(isWall(i)?(i.type==='door'?'باب':'شباك'):Z[i.zone][0],cols[1],y+30);x.fillStyle='#18222e';x.fillText(isWall(i)?`عرض ${al}`:`${al} × ${dp} × ${ht}`,cols[2],y+30);x.fillText(`${i.x}، ${i.y}`,cols[3],y+30)});
+return{top,tbl,rowH,headH,pad}}
+async function exportPNG(){syncTxt('جاري تجهيز الصورة…');try{const c=await compose();const o=document.createElement('canvas');o.width=c.top.width;o.height=c.top.height+c.tbl.height;const x=o.getContext('2d');x.drawImage(c.top,0,0);x.drawImage(c.tbl,0,c.top.height);
+const blob=await new Promise(r=>o.toBlob(r,'image/png'));if(await saveBlob(blob,'kitchen-plan.png'))syncTxt('انحفظت صورة المخطط مع المعلومات.','var(--ok)')}catch(e){syncTxt('ما قدرت أجهز الصورة.','var(--warn)')}}
+let jsP=null;function loadPDF(){if(window.jspdf)return Promise.resolve();if(!jsP)jsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=()=>{jsP=null;no()};document.head.appendChild(s)});return jsP}
+async function exportPDF(){syncTxt('جاري تجهيز ملف PDF…');try{await loadPDF();const c=await compose();const doc=new window.jspdf.jsPDF({orientation:'p',unit:'mm',format:'a4'});const PW=210,PH=297,M=10,cw=PW-2*M,k=cw/c.top.width;
+let h=c.top.height*k,w=cw;if(h>PH-2*M){h=PH-2*M;w=h/(c.top.height/c.top.width)}doc.addImage(c.top.toDataURL('image/jpeg',.92),'JPEG',(PW-w)/2,M,w,h);
+const per=Math.floor(((PH-2*M)/k-c.headH)/c.rowH),n=Math.round((c.tbl.height-c.headH-c.pad)/c.rowH);for(let s=0;s<n;s+=per){const cnt=Math.min(per,n-s),cv=document.createElement('canvas');cv.width=c.tbl.width;cv.height=c.headH+cnt*c.rowH+20;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(c.tbl,0,0,cv.width,c.headH,0,0,cv.width,c.headH);x.drawImage(c.tbl,0,c.headH+s*c.rowH,cv.width,cnt*c.rowH,0,c.headH,cv.width,cnt*c.rowH);doc.addPage();doc.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',M,M,cw,cv.height*k)}
+const blob=doc.output('blob');if(await saveBlob(blob,'kitchen-plan.pdf'))syncTxt('انحفظ ملف PDF بالمخطط والمعلومات.','var(--ok)')}catch(e){syncTxt('ما قدرت أجهز ملف PDF. تأكدي من الاتصال بالإنترنت وجربي مرة ثانية.','var(--warn)')}}
+$('xPng').onclick=exportPNG;$('xPdf').onclick=exportPDF;
 load();all();
 }
 </script>
